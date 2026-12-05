@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { routes } from './app.routes';
 import { describe, expect, it, beforeEach } from 'vitest';
 
@@ -12,15 +12,24 @@ describe('App', () => {
     }).compileComponents();
   });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    expect(fixture.componentInstance).toBeTruthy();
-  });
-
-  it('should have a router outlet', () => {
+  async function openHome(): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('router-outlet')).toBeTruthy();
+    await TestBed.inject(Router).navigateByUrl('/');
+    await fixture.whenStable();
+    return fixture.nativeElement;
+  }
+
+  it('shows the Letterwise home page', async () => {
+    expect((await openHome()).textContent).toContain('Letterwise');
+  });
+
+  it('offers all three scripts', async () => {
+    const home = await openHome();
+    for (const script of ['Armenian', 'Russian', 'Chinese']) {
+      expect(
+        [...home.querySelectorAll('a')].some((link) => link.textContent.includes(script)),
+      ).toBe(true);
+    }
   });
 });

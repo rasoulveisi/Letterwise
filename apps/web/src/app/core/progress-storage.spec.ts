@@ -17,7 +17,7 @@ describe('progress-storage', () => {
 
   it('emptyProgress returns versioned empty map', () => {
     const p = emptyProgress();
-    expect(p.version).toBe(1);
+    expect(p.version).toBe(2);
     expect(Object.keys(p.letters).length).toBe(0);
   });
 

@@ -22,7 +22,7 @@ The repo was previously named `Alphabet`; some older chats, plans, and remote hi
 - `libs/scripts/domain` - shared script metadata/domain helpers.
 - `libs/progress/domain` - progress merge/snapshot domain logic.
 - `libs/progress/contracts` - shared API contract schemas/types.
-- `specs/plans` - implementation plans.
+- `docs/WALKTHROUGH.md` - lesson flow and small feature ideas.
 - `specs/supabase` - Supabase SQL migrations/setup scripts.
 - `tools/write-web-env.mjs` - generates ignored Angular local environment files from env vars.
 
@@ -159,7 +159,7 @@ The actual deployment config may contain real hostnames, but documentation shoul
 - Keep script/domain logic in shared libs when it is used by more than one app boundary.
 - Keep browser persistence details in web services/core storage code, not in UI components.
 - Keep API request/response shapes aligned with `libs/progress/contracts`.
-- Use structured schemas/contracts instead of ad hoc object parsing when changing API payloads.
+- Use shared TypeScript types for API payloads and small checks where untrusted data enters.
 - Preserve offline-first behavior: guests must keep local progress; signed-in users sync without making local practice dependent on the network.
 - Do not silently drop local progress during auth changes. The current MVP merges device-local progress into the signed-in account.
 

@@ -22,11 +22,12 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'path' },
       {
         path: 'path',
-        loadComponent: () => import('./pages/curriculum-path/curriculum-path').then((m) => m.CurriculumPath),
+        loadComponent: () =>
+          import('./pages/curriculum-path/curriculum-path').then((m) => m.CurriculumPath),
       },
       {
         path: 'lesson/:lessonId',
-        loadComponent: () => import('./pages/lesson-runner/lesson-runner').then((m) => m.LessonRunner),
+        loadComponent: () => import('./pages/lesson-runner/lesson-page').then((m) => m.LessonPage),
       },
       {
         path: 'learn',

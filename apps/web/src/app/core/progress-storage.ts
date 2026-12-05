@@ -1,4 +1,8 @@
-import { createMonotonicTimestamp, migrateV1ToV2, type AppProgressV1, type AppProgressV2 } from '@letterwise/progress/domain';
+import {
+  createMonotonicTimestamp,
+  migrateV1ToV2,
+  type AppProgressV2,
+} from '@letterwise/progress/domain';
 import type { AppProgress, HintLevel, LetterProgress } from './models';
 
 export function progressStorageKey(scriptId: string): string {
@@ -6,7 +10,14 @@ export function progressStorageKey(scriptId: string): string {
 }
 
 export function emptyProgress(): AppProgressV2 {
-  return { version: 2, letters: {}, completedLessons: [], xp: 0, hearts: 5, streakCount: 0 } as AppProgressV2;
+  return {
+    version: 2,
+    letters: {},
+    completedLessons: [],
+    xp: 0,
+    hearts: 5,
+    streakCount: 0,
+  } as AppProgressV2;
 }
 
 interface ParsedProgressPayload {
@@ -86,42 +97,11 @@ export function applyLetterResult(
   } as AppProgress;
 }
 
-export function migrateProgressForSync(state: AppProgress, updatedAtMs = Date.now()): AppProgressV2 {
-  return state.version === 2 ? state : migrateV1ToV2(state as AppProgressV1, updatedAtMs);
+export function migrateProgressForSync(
+  state: AppProgress,
+  updatedAtMs = Date.now(),
+): AppProgressV2 {
+  return state.version === 2 ? state : migrateV1ToV2(state, updatedAtMs);
 }
 
 export const nextProgressTimestamp = createMonotonicTimestamp();
-
-export function applyLessonCompletion(
-  state: AppProgress,
-  lessonId: string,
-  xpGained = 15,
-  heartsRemaining = 5,
-): AppProgressV2 {
-  const v2 = state.version === 2 ? state : migrateProgressForSync(state);
-  const existingCompleted = v2.completedLessons ?? [];
-  const completedLessons = existingCompleted.includes(lessonId)
-    ? existingCompleted
-    : [...existingCompleted, lessonId];
-  const xp = (v2.xp ?? 0) + xpGained;
-  const today = new Date().toISOString().slice(0, 10);
-  const lastDate = v2.lastCompletedDate;
-  let streakCount = v2.streakCount ?? 0;
-  if (!lastDate) {
-    streakCount = 1;
-  } else if (lastDate === today) {
-    streakCount = Math.max(streakCount, 1);
-  } else {
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-    streakCount = lastDate === yesterday ? streakCount + 1 : 1;
-  }
-  return {
-    ...v2,
-    version: 2,
-    completedLessons,
-    xp,
-    hearts: heartsRemaining,
-    streakCount,
-    lastCompletedDate: today,
-  };
-}

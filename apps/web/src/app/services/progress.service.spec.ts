@@ -26,7 +26,7 @@ describe('ProgressService', () => {
         {
           provide: ProgressSyncService,
           useValue: {
-            setActiveScript: () => undefined,
+            connectScript: () => () => undefined,
             schedulePush: () => undefined,
           },
         },

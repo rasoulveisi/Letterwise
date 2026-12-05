@@ -1,18 +1,13 @@
-import { HttpClient, HttpErrorResponse, HttpHandlerFn, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { AppProgressV2 } from '@letterwise/progress/domain';
-import type {
-  CurriculumResponse,
-  LessonCompleteRequest,
-  LessonCompleteResponse,
-  ProgressListResponse,
-  ProgressResponse,
-} from '@letterwise/progress/contracts';
+import type { AppProgressV2, ProgressResponse } from '@letterwise/progress/domain';
+import type { LessonCompleteRequest, LessonCompleteResponse } from '@letterwise/progress/contracts';
+import type { CurriculumResponse } from '@letterwise/scripts/domain';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
 
-export const authInterceptor: HttpInterceptorFn = (request: HttpRequest<unknown>, next: HttpHandlerFn) => {
+export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
   const token = auth.accessToken();
   if (!token || !request.url.startsWith(environment.apiBaseUrl)) {
@@ -28,26 +23,36 @@ export class ProgressApiClient {
   private readonly baseUrl = environment.apiBaseUrl;
 
   getProgress(scriptId: string): Promise<ProgressResponse> {
-    return this.withAuthRetry(() => firstValueFrom(this.http.get<ProgressResponse>(`${this.baseUrl}/progress/${scriptId}`)));
-  }
-
-  getAllProgress(): Promise<ProgressListResponse> {
-    return this.withAuthRetry(() => firstValueFrom(this.http.get<ProgressListResponse>(`${this.baseUrl}/progress`)));
+    return this.withAuthRetry(() =>
+      firstValueFrom(this.http.get<ProgressResponse>(`${this.baseUrl}/progress/${scriptId}`)),
+    );
   }
 
   putProgress(scriptId: string, progress: AppProgressV2): Promise<ProgressResponse> {
     return this.withAuthRetry(() =>
-      firstValueFrom(this.http.put<ProgressResponse>(`${this.baseUrl}/progress/${scriptId}`, { progress })),
+      firstValueFrom(
+        this.http.put<ProgressResponse>(`${this.baseUrl}/progress/${scriptId}`, { progress }),
+      ),
     );
   }
 
   getCurriculum(scriptId: string): Promise<CurriculumResponse> {
-    return firstValueFrom(this.http.get<CurriculumResponse>(`${this.baseUrl}/curriculum/${scriptId}`));
+    return firstValueFrom(
+      this.http.get<CurriculumResponse>(`${this.baseUrl}/curriculum/${scriptId}`),
+    );
   }
 
-  completeLesson(scriptId: string, payload: LessonCompleteRequest): Promise<LessonCompleteResponse> {
+  completeLesson(
+    scriptId: string,
+    payload: LessonCompleteRequest,
+  ): Promise<LessonCompleteResponse> {
     return this.withAuthRetry(() =>
-      firstValueFrom(this.http.put<LessonCompleteResponse>(`${this.baseUrl}/progress/${scriptId}/lesson-complete`, payload)),
+      firstValueFrom(
+        this.http.put<LessonCompleteResponse>(
+          `${this.baseUrl}/progress/${scriptId}/lesson-complete`,
+          payload,
+        ),
+      ),
     );
   }
 
@@ -55,7 +60,11 @@ export class ProgressApiClient {
     try {
       return await request();
     } catch (error) {
-      if (!(error instanceof HttpErrorResponse) || error.status !== 401 || !(await this.auth.refreshSession())) {
+      if (
+        !(error instanceof HttpErrorResponse) ||
+        error.status !== 401 ||
+        !(await this.auth.refreshSession())
+      ) {
         throw error;
       }
       try {

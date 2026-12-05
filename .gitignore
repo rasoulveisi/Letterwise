@@ -30,7 +30,8 @@ yarn-error.log
 .history/*
 
 # Miscellaneous
-/docs/
+/docs/*
+!/docs/WALKTHROUGH.md
 /.angular/cache
 .sass-cache/
 /connect.lock

@@ -1,123 +1,62 @@
-import { z } from 'zod';
+interface ProgressSnapshot extends Record<string, unknown> {
+  readonly version: 2;
+  readonly letters: Readonly<Record<string, unknown>>;
+  readonly completedLessons?: readonly string[];
+  readonly xp?: number;
+  readonly hearts?: number;
+  readonly streakCount?: number;
+  readonly lastCompletedDate?: string;
+}
 
-export const AppProgressV2LightSchema = z
-  .object({
-    version: z.literal(2),
-    letters: z.record(z.string(), z.unknown()),
-    completedLessons: z.array(z.string()).optional(),
-    xp: z.number().optional(),
-    hearts: z.number().optional(),
-    streakCount: z.number().optional(),
-    lastCompletedDate: z.string().optional(),
-  })
-  .passthrough();
+export interface LessonCompleteRequest {
+  readonly lessonId: string;
+  readonly xpGained?: number;
+  readonly hearts?: number;
+}
 
-export const ProgressResponseSchema = z.object({
-  scriptId: z.string(),
-  progress: AppProgressV2LightSchema.nullable(),
-  updatedAt: z.string().nullable(),
-});
+export interface LessonCompleteResponse {
+  readonly completedLessons: readonly string[];
+  readonly xp: number;
+  readonly streakCount: number;
+  readonly hearts: number;
+}
 
-export const ProgressListResponseSchema = z.object({
-  items: z.array(ProgressResponseSchema.extend({ progress: AppProgressV2LightSchema })),
-});
+export function readProgress(value: unknown): ProgressSnapshot | null {
+  if (!isRecord(value) || value['version'] !== 2 || !isRecord(value['letters'])) return null;
 
-export const UpsertProgressRequestSchema = z.object({
-  progress: AppProgressV2LightSchema,
-});
+  const { completedLessons, xp, hearts, streakCount, lastCompletedDate } = value;
+  if (!isOptionalStringList(completedLessons)) return null;
+  if (![xp, hearts, streakCount].every(isOptionalNumber)) return null;
+  if (lastCompletedDate !== undefined && typeof lastCompletedDate !== 'string') return null;
 
-export type AppProgressV2Light = z.infer<typeof AppProgressV2LightSchema>;
-export type ProgressResponse = z.infer<typeof ProgressResponseSchema>;
-export type ProgressListResponse = z.infer<typeof ProgressListResponseSchema>;
-export type UpsertProgressRequest = z.infer<typeof UpsertProgressRequestSchema>;
+  return value as ProgressSnapshot;
+}
 
-export const LetterPairExerciseSchema = z.object({
-  id: z.string(),
-  type: z.literal('LETTER_PAIR'),
-  prompt: z.string(),
-  target: z.string(),
-  options: z.array(z.string()),
-  correctAnswer: z.string(),
-});
+export function readProgressRequest(value: unknown): ProgressSnapshot | null {
+  return isRecord(value) ? readProgress(value['progress']) : null;
+}
 
-export const PhoneticSelectExerciseSchema = z.object({
-  id: z.string(),
-  type: z.literal('PHONETIC_SELECT'),
-  prompt: z.string(),
-  soundHint: z.string(),
-  options: z.array(z.string()),
-  correctAnswer: z.string(),
-});
+export function readLessonCompletion(value: unknown): LessonCompleteRequest | null {
+  if (!isRecord(value)) return null;
 
-export const DecodeCognateExerciseSchema = z.object({
-  id: z.string(),
-  type: z.literal('DECODE_COGNATE'),
-  prompt: z.string(),
-  targetWord: z.string(),
-  pronunciation: z.string().optional(),
-  options: z.array(z.string()),
-  correctAnswer: z.string(),
-});
+  const { lessonId, xpGained, hearts } = value;
+  if (typeof lessonId !== 'string' || !isOptionalNumber(xpGained) || !isOptionalNumber(hearts)) {
+    return null;
+  }
 
-export const WordBuilderExerciseSchema = z.object({
-  id: z.string(),
-  type: z.literal('WORD_BUILDER'),
-  prompt: z.string(),
-  targetWord: z.string(),
-  translation: z.string().optional(),
-  tokens: z.array(z.string()),
-  correctAnswer: z.array(z.string()),
-});
+  return { lessonId, xpGained, hearts };
+}
 
-export const CurriculumExerciseSchema = z.discriminatedUnion('type', [
-  LetterPairExerciseSchema,
-  PhoneticSelectExerciseSchema,
-  DecodeCognateExerciseSchema,
-  WordBuilderExerciseSchema,
-]);
+function isOptionalStringList(value: unknown): boolean {
+  return (
+    value === undefined || (Array.isArray(value) && value.every((item) => typeof item === 'string'))
+  );
+}
 
-export const CurriculumLessonSchema = z.object({
-  id: z.string(),
-  unitId: z.string(),
-  title: z.string(),
-  orderIndex: z.number(),
-  exercises: z.array(CurriculumExerciseSchema),
-});
+function isOptionalNumber(value: unknown): value is number | undefined {
+  return value === undefined || (typeof value === 'number' && Number.isFinite(value));
+}
 
-export const CurriculumUnitSchema = z.object({
-  id: z.string(),
-  scriptId: z.string(),
-  title: z.string(),
-  description: z.string(),
-  orderIndex: z.number(),
-  lessons: z.array(CurriculumLessonSchema),
-});
-
-export const CurriculumResponseSchema = z.object({
-  units: z.array(CurriculumUnitSchema),
-});
-
-export const LessonCompleteRequestSchema = z.object({
-  lessonId: z.string(),
-  xpGained: z.number().default(10),
-  hearts: z.number().optional(),
-});
-
-export const LessonCompleteResponseSchema = z.object({
-  completedLessons: z.array(z.string()),
-  xp: z.number(),
-  streakCount: z.number(),
-  hearts: z.number(),
-});
-
-export type LetterPairExercise = z.infer<typeof LetterPairExerciseSchema>;
-export type PhoneticSelectExercise = z.infer<typeof PhoneticSelectExerciseSchema>;
-export type DecodeCognateExercise = z.infer<typeof DecodeCognateExerciseSchema>;
-export type WordBuilderExercise = z.infer<typeof WordBuilderExerciseSchema>;
-export type CurriculumExercise = z.infer<typeof CurriculumExerciseSchema>;
-export type CurriculumLesson = z.infer<typeof CurriculumLessonSchema>;
-export type CurriculumUnit = z.infer<typeof CurriculumUnitSchema>;
-export type CurriculumResponse = z.infer<typeof CurriculumResponseSchema>;
-export type LessonCompleteRequest = z.infer<typeof LessonCompleteRequestSchema>;
-export type LessonCompleteResponse = z.infer<typeof LessonCompleteResponseSchema>;
-
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}

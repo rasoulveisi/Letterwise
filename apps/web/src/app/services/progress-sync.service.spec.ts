@@ -11,6 +11,10 @@ import { ProgressSyncService } from './progress-sync.service';
 describe('ProgressSyncService', () => {
   const localProgress: AppProgressV2 = {
     version: 2,
+    completedLessons: [],
+    xp: 0,
+    hearts: 5,
+    streakCount: 0,
     letters: {
       ա: { hintLevel: 0, consecutiveCorrect: 1, wrongAnswers: 0, updatedAtMs: 10 },
     },
@@ -62,7 +66,7 @@ describe('ProgressSyncService', () => {
       } as unknown as Partial<ProgressRepository>,
     });
 
-    svc.setActiveScript('hy');
+    svc.connectScript(signal('hy'));
     svc.schedulePush('hy');
 
     expect(getProgress).not.toHaveBeenCalled();
@@ -79,7 +83,11 @@ describe('ProgressSyncService', () => {
         progress: localProgress,
         updatedAt: new Date().toISOString(),
       }),
-      putProgress: vi.fn().mockResolvedValue({ scriptId: 'hy', progress: localProgress, updatedAt: new Date().toISOString() }),
+      putProgress: vi.fn().mockResolvedValue({
+        scriptId: 'hy',
+        progress: localProgress,
+        updatedAt: new Date().toISOString(),
+      }),
     };
     const loadForSync = vi.fn().mockReturnValue(localProgress);
     const saveCanonical = vi.fn();
@@ -94,12 +102,37 @@ describe('ProgressSyncService', () => {
       } as unknown as Partial<ProgressRepository>,
     });
 
-    await svc.syncScript('hy');
+    svc.connectScript(signal('hy'));
+    TestBed.tick();
+    await vi.waitFor(() => expect(svc.status()).toBe('saved'));
 
     expect(api.getProgress).toHaveBeenCalledWith('hy');
     expect(loadForSync).toHaveBeenCalledWith('hy');
-    expect(saveCanonical).toHaveBeenCalledWith('hy', localProgress);
+    expect(saveCanonical).toHaveBeenCalledExactlyOnceWith('hy', localProgress);
     expect(api.putProgress).not.toHaveBeenCalled();
     expect(svc.status()).toBe('saved');
+  });
+
+  it('uploads device progress when the signed-in account has no saved snapshot', async () => {
+    const saved = { scriptId: 'hy', progress: localProgress, updatedAt: 'saved-date' };
+    const api = {
+      getProgress: vi.fn().mockResolvedValue({ scriptId: 'hy', progress: null, updatedAt: null }),
+      putProgress: vi.fn().mockResolvedValue(saved),
+    };
+    const svc = setupService({
+      signedIn: true,
+      api,
+      repository: {
+        knownLocalScriptIds: () => [],
+        loadForSync: () => localProgress,
+        saveCanonical: vi.fn(),
+      },
+    });
+
+    svc.connectScript(signal('hy'));
+    TestBed.tick();
+
+    await vi.waitFor(() => expect(svc.statusLabel()).toBe('Saved'));
+    expect(api.putProgress).toHaveBeenCalledExactlyOnceWith('hy', localProgress);
   });
 });

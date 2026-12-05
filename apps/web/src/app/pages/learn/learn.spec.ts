@@ -37,8 +37,10 @@ describe('Learn', () => {
     TestBed.resetTestingModule();
   });
 
-  it('should create', () => {
+  it('shows the Armenian alphabet chart first', async () => {
     const fixture = TestBed.createComponent(Learn);
-    expect(fixture.componentInstance).toBeTruthy();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(HY_SCRIPT.overviewTitle);
   });
 });

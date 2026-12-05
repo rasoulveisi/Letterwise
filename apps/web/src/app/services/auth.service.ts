@@ -1,25 +1,30 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
-import type { Session, User } from '@supabase/supabase-js';
+import { computed, inject, Injectable, linkedSignal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import type { Session } from '@supabase/supabase-js';
+import { Observable } from 'rxjs';
 import { SupabaseBrowserFactory } from './supabase-browser.factory';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly supabase = inject(SupabaseBrowserFactory);
 
-  readonly session = signal<Session | null>(null);
-  readonly user = computed<User | null>(() => this.session()?.user ?? null);
+  private readonly authSession = toSignal(
+    new Observable<Session | null>((subscriber) => {
+      const client = this.supabase.getClient();
+      if (!client) {
+        subscriber.complete();
+        return;
+      }
+
+      const { data } = client.auth.onAuthStateChange((_event, session) => subscriber.next(session));
+      return () => data.subscription.unsubscribe();
+    }),
+    { initialValue: null },
+  );
+
+  private readonly session = linkedSignal(() => this.authSession());
   readonly accessToken = computed(() => this.session()?.access_token ?? null);
-  readonly signedIn = computed(() => !!this.session());
-
-  constructor() {
-    const client = this.supabase.getClient();
-    if (!client) {
-      return;
-    }
-
-    void client.auth.getSession().then(({ data }) => this.session.set(data.session));
-    client.auth.onAuthStateChange((_event, session) => this.session.set(session));
-  }
+  readonly signedIn = computed(() => this.session() !== null);
 
   async signInWithGoogle(): Promise<void> {
     const client = this.supabase.getClient();

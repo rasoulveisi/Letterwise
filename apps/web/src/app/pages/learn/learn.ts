@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
@@ -15,6 +16,7 @@ import { PageNavBackController } from '../../services/page-nav-back.controller';
 import { ScriptContextService } from '../../services/script-context.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-learn',
   imports: [LetterPick, RouterLink],
   templateUrl: './learn.html',
@@ -29,10 +31,9 @@ export class Learn {
   private readonly navBack = inject(PageNavBackController);
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly stepParam = toSignal(
-    this.route.paramMap.pipe(map((p) => p.get('stepIndex'))),
-    { initialValue: this.route.snapshot.paramMap.get('stepIndex') ?? '0' },
-  );
+  private readonly stepParam = toSignal(this.route.paramMap.pipe(map((p) => p.get('stepIndex'))), {
+    initialValue: this.route.snapshot.paramMap.get('stepIndex') ?? '0',
+  });
 
   protected readonly steps = computed(() => {
     const def = this.ctx.definition();
@@ -51,9 +52,6 @@ export class Learn {
   protected readonly current = computed(() => {
     const steps = this.steps();
     const i = this.parsedStepIndex();
-    if (!steps.length || i >= steps.length) {
-      return null;
-    }
     return steps[i] ?? null;
   });
 
@@ -87,10 +85,6 @@ export class Learn {
         return;
       }
       const maxDone = steps.length;
-      if (i < 0) {
-        void this.router.navigate(['/', id, 'learn', 0], { replaceUrl: true });
-        return;
-      }
       if (i > maxDone) {
         void this.router.navigate(['/', id, 'learn', maxDone], { replaceUrl: true });
       }
@@ -124,15 +118,14 @@ export class Learn {
     void this.router.navigate(['/', id, 'learn', n], { replaceUrl: true });
   }
 
-  protected nextFromIntro(): void {
+  protected advance(): void {
     this.showWrong.set(false);
     this.goToStep(this.parsedStepIndex() + 1);
   }
 
-  protected onLearnMatch(letter: string, correct: boolean): void {
+  protected onLearnMatch(correct: boolean): void {
     if (correct) {
-      this.showWrong.set(false);
-      this.goToStep(this.parsedStepIndex() + 1);
+      this.advance();
       return;
     }
     this.showWrong.set(true);

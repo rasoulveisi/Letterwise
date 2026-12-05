@@ -1,0 +1,17 @@
+@for (lesson of lessons(); track content.scriptId() + ':' + lesson.id) {
+  <app-lesson-runner [lesson]="lesson" [scriptId]="content.scriptId()" />
+} @empty {
+  <div class="flex min-h-0 flex-1 flex-col items-center justify-center p-6 text-center">
+    @if (content.error(); as message) {
+      <p role="alert" class="text-rose-800">{{ message }}</p>
+    } @else {
+      <p role="status" class="text-neutral-500">Loading lesson...</p>
+    }
+    <a
+      [routerLink]="['/', content.scriptId(), 'path']"
+      class="mt-4 rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-800 hover:bg-neutral-50"
+    >
+      Return to Path
+    </a>
+  </div>
+}
