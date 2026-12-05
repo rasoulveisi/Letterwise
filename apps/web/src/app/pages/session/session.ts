@@ -1,4 +1,11 @@
-import { afterNextRender, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  afterNextRender,
+  Component,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { buildSessionExercises } from '../../core/session-builder';
 import type { Exercise } from '../../core/models';
@@ -9,6 +16,7 @@ import { ProgressService } from '../../services/progress.service';
 import { ScriptContextService } from '../../services/script-context.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-session',
   imports: [LetterPick, MinimalPairPick, RouterLink],
   templateUrl: './session.html',

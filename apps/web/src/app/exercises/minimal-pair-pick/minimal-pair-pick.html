@@ -7,14 +7,14 @@
     <button
       type="button"
       class="flex min-h-16 touch-manipulation items-center justify-center rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-4xl leading-none text-neutral-900 shadow-sm outline-none transition-colors hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 active:bg-neutral-200 sm:min-h-20 sm:text-5xl"
-      (click)="pick(glyphs()[0])"
+      (click)="chosen.emit(glyphs()[0])"
     >
       {{ glyphs()[0] }}
     </button>
     <button
       type="button"
       class="flex min-h-16 touch-manipulation items-center justify-center rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-4xl leading-none text-neutral-900 shadow-sm outline-none transition-colors hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 active:bg-neutral-200 sm:min-h-20 sm:text-5xl"
-      (click)="pick(glyphs()[1])"
+      (click)="chosen.emit(glyphs()[1])"
     >
       {{ glyphs()[1] }}
     </button>

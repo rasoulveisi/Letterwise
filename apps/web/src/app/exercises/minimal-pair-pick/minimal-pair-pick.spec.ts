@@ -9,7 +9,7 @@ describe('MinimalPairPick', () => {
     }).compileComponents();
   });
 
-  it('emits chosen letter when clicking first glyph button', () => {
+  it('emits chosen letter when clicking the matching glyph', () => {
     const fixture = TestBed.createComponent(MinimalPairPick);
     fixture.componentRef.setInput('glyphs', ['է', 'ե'] as const);
     fixture.componentRef.setInput('targetLetter', 'է');
@@ -18,8 +18,12 @@ describe('MinimalPairPick', () => {
     let out = '';
     fixture.componentInstance.chosen.subscribe((c) => (out = c));
     fixture.detectChanges();
-    const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll('button[type="button"]');
-    (buttons[0] as HTMLButtonElement).click();
+    const page = fixture.nativeElement as HTMLElement;
+    const answer = [...page.querySelectorAll('button')].find(
+      (button) => button.textContent.trim() === 'է',
+    );
+    expect(answer).toBeTruthy();
+    answer?.click();
     expect(out).toBe('է');
   });
 });

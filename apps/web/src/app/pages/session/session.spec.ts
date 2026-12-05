@@ -30,8 +30,19 @@ describe('Session', () => {
     localStorage.clear();
   });
 
-  it('creates', () => {
+  it('shows completion after answering all eight practice questions', async () => {
     const fixture = TestBed.createComponent(Session);
-    expect(fixture.componentInstance).toBeTruthy();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+
+    for (let question = 0; question < 8; question++) {
+      const answer = page.querySelector('button');
+      expect(answer).toBeTruthy();
+      answer?.click();
+      await fixture.whenStable();
+    }
+
+    expect(page.textContent).toContain('Session complete');
   });
 });

@@ -86,6 +86,7 @@
       ],
       "options": {
         "tsConfig": "apps/web/tsconfig.spec.json",
+        "setupFiles": ["apps/web/src/test-setup.ts"],
         "include": [
           "apps/web/src/**/*.spec.ts"
         ]

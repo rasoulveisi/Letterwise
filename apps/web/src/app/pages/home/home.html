@@ -3,20 +3,22 @@
     <div>
       <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">Letterwise</h1>
       <p class="mt-2 text-sm leading-relaxed text-neutral-600">
-        Letterwise helps you pick up real-world letters fast: learn a full script, then practice with hints that fade.
-        Not a grammar or conversation course.
+        Letterwise helps you pick up real-world letters fast: learn a full script, then practice
+        with hints that fade. Not a grammar or conversation course.
       </p>
     </div>
 
     <ul class="mt-6 flex flex-col gap-3">
-      @for (s of scripts; track s.id) {
+      @for (script of scripts; track script.id) {
         <li>
           <a
             class="flex min-h-14 flex-col justify-center rounded-xl border border-neutral-200 bg-white px-4 py-3 shadow-sm outline-none transition-colors active:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-            [routerLink]="['/', s.id, 'learn', '0']"
+            [routerLink]="['/', script.id, 'learn', '0']"
           >
-            <span class="text-base font-semibold text-neutral-900">{{ s.name }}</span>
-            <span class="text-sm text-neutral-600">{{ s.nativeLabel }} — {{ s.tagline }}</span>
+            <span class="text-base font-semibold text-neutral-900">{{ script.name }}</span>
+            <span class="text-sm text-neutral-600"
+              >{{ script.nativeLabel }} — {{ script.tagline }}</span
+            >
           </a>
         </li>
       }

@@ -27,6 +27,12 @@ export interface AppProgressV2 {
 
 export type AppProgress = AppProgressV1 | AppProgressV2;
 
+export interface ProgressResponse {
+  readonly scriptId: string;
+  readonly progress: AppProgressV2 | null;
+  readonly updatedAt: string | null;
+}
+
 type MaybeTimestampedLetter = LetterProgressV1 & Partial<Pick<LetterProgressV2, 'updatedAtMs'>>;
 
 export function migrateV1ToV2(progress: AppProgressV1, updatedAtMs: number): AppProgressV2 {
@@ -38,7 +44,10 @@ export function migrateV1ToV2(progress: AppProgressV1, updatedAtMs: number): App
   };
 }
 
-export function mergeProgressV2(remote: AppProgressV2 | null | undefined, local: AppProgressV2): AppProgressV2 {
+export function mergeProgressV2(
+  remote: AppProgressV2 | null | undefined,
+  local: AppProgressV2,
+): AppProgressV2 {
   const letters: Record<string, LetterProgressV2> = {};
   const keys = new Set([...Object.keys(remote?.letters ?? {}), ...Object.keys(local.letters)]);
 
@@ -78,7 +87,10 @@ export function createMonotonicTimestamp(now: () => number = () => Date.now()): 
   };
 }
 
-export function progressV2Equals(left: AppProgressV2 | null | undefined, right: AppProgressV2 | null | undefined): boolean {
+export function progressV2Equals(
+  left: AppProgressV2 | null | undefined,
+  right: AppProgressV2 | null | undefined,
+): boolean {
   if (!left || !right) {
     return left === right;
   }

@@ -1,0 +1,26 @@
+<div
+  class="my-6 flex h-28 w-28 items-center justify-center rounded-2xl border border-neutral-200 bg-neutral-50 shadow-xs"
+>
+  <span class="text-6xl font-bold text-neutral-900">{{ exercise().target }}</span>
+</div>
+
+<div class="grid w-full max-w-xs grid-cols-2 gap-3">
+  @for (option of exercise().options; track option) {
+    <button
+      type="button"
+      (click)="optionSelected.emit(option)"
+      class="flex h-16 touch-manipulation items-center justify-center rounded-xl border text-3xl font-bold shadow-xs transition-all active:scale-95"
+      [class.border-blue-600]="selectedAnswer() === option"
+      [class.bg-blue-50]="selectedAnswer() === option"
+      [class.text-blue-900]="selectedAnswer() === option"
+      [class.ring-2]="selectedAnswer() === option"
+      [class.ring-blue-500]="selectedAnswer() === option"
+      [class.border-neutral-200]="selectedAnswer() !== option"
+      [class.bg-white]="selectedAnswer() !== option"
+      [class.text-neutral-900]="selectedAnswer() !== option"
+      [class.hover:bg-neutral-50]="selectedAnswer() !== option"
+    >
+      {{ option }}
+    </button>
+  }
+</div>

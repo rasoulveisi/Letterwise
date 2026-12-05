@@ -1,10 +1,10 @@
-import { Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { latinScaffoldForHint } from '../../core/hint-policy';
 import type { HintLevel } from '../../core/models';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-minimal-pair-pick',
-  imports: [],
   templateUrl: './minimal-pair-pick.html',
 })
 export class MinimalPairPick {
@@ -15,11 +15,7 @@ export class MinimalPairPick {
 
   readonly chosen = output<string>();
 
-  protected scaffold(): string {
-    return latinScaffoldForHint(this.targetLetter(), this.hintLevel(), this.latinFull());
-  }
-
-  protected pick(letter: string): void {
-    this.chosen.emit(letter);
-  }
+  protected readonly scaffold = computed(() =>
+    latinScaffoldForHint(this.targetLetter(), this.hintLevel(), this.latinFull()),
+  );
 }

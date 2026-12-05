@@ -4,7 +4,9 @@
       <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6">
         <div class="mx-auto flex max-w-md flex-col items-center gap-3 text-center">
           <h2 class="text-xl font-semibold text-neutral-900">You finished the walkthrough</h2>
-          <p class="text-sm leading-relaxed text-neutral-600">Next, practice with mixed exercises.</p>
+          <p class="text-sm leading-relaxed text-neutral-600">
+            Next, practice with mixed exercises.
+          </p>
         </div>
       </div>
       <footer
@@ -39,17 +41,22 @@
             @if (ctx.definition(); as def) {
               <section class="mx-auto max-w-lg px-4 pt-2">
                 <h2 class="mb-1 text-lg font-semibold text-neutral-900">{{ def.overviewTitle }}</h2>
-                <p class="mb-4 text-sm leading-relaxed text-neutral-600">{{ def.overviewSubtitle }}</p>
+                <p class="mb-4 text-sm leading-relaxed text-neutral-600">
+                  {{ def.overviewSubtitle }}
+                </p>
                 <div class="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm">
                   <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-2.5 md:grid-cols-5">
                     @for (row of alphabet(); track row.letter) {
                       <div
                         class="flex min-h-[4.25rem] flex-col items-center justify-center rounded-lg border border-neutral-100 bg-neutral-50/80 px-1 py-2 text-center"
                       >
-                        <span class="text-2xl leading-none sm:text-[1.65rem]">{{ row.letter }}</span>
-                        <span class="mt-1 line-clamp-2 text-[0.65rem] leading-tight text-neutral-600 sm:text-xs">{{
-                          row.latinHint
+                        <span class="text-2xl leading-none sm:text-[1.65rem]">{{
+                          row.letter
                         }}</span>
+                        <span
+                          class="mt-1 line-clamp-2 text-[0.65rem] leading-tight text-neutral-600 sm:text-xs"
+                          >{{ row.latinHint }}</span
+                        >
                       </div>
                     }
                   </div>
@@ -85,14 +92,16 @@
                 <h2 class="text-lg font-semibold text-neutral-900">Match the character</h2>
                 <p class="text-sm text-neutral-600">{{ def.matchPrompt }}</p>
                 @if (showWrong()) {
-                  <p class="text-sm font-semibold text-amber-800" role="status">Not quite — try again.</p>
+                  <p class="text-sm font-semibold text-amber-800" role="status">
+                    Not quite — try again.
+                  </p>
                 }
                 <app-letter-pick
                   [targetLetter]="step.targetLetter"
                   [latinFull]="step.latinFull"
                   [hintLevel]="2"
                   [options]="step.options"
-                  (chosen)="onLearnMatch(step.targetLetter, $event === step.targetLetter)"
+                  (chosen)="onLearnMatch($event === step.targetLetter)"
                 />
               </section>
             }
@@ -109,7 +118,7 @@
           <button
             type="button"
             class="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-neutral-900 px-4 text-base font-semibold text-white outline-none active:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-            (click)="nextFromIntro()"
+            (click)="advance()"
           >
             @if (step.kind === 'alphabet-overview') {
               Next: easy-to-confuse pairs

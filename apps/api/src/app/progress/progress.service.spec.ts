@@ -1,4 +1,8 @@
-import { BadRequestException, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ProgressService } from './progress.service';
 import type { SupabaseClientFactory } from '../supabase/supabase-client.factory';
 
@@ -6,11 +10,15 @@ describe('ProgressService', () => {
   it('rejects unknown script ids', async () => {
     const service = new ProgressService(factoryWithClient({}));
 
-    await expect(service.getOne('token', 'user-1', 'nope')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.getOne('token', 'user-1', 'nope')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('returns null progress for missing rows', async () => {
-    const service = new ProgressService(factoryWithClient(createClient({ maybeSingle: { data: null, error: null } })));
+    const service = new ProgressService(
+      factoryWithClient(createClient({ maybeSingle: { data: null, error: null } })),
+    );
 
     await expect(service.getOne('token', 'user-1', 'hy')).resolves.toEqual({
       scriptId: 'hy',
@@ -54,17 +62,40 @@ describe('ProgressService', () => {
 
   it('rejects malformed stored rows', async () => {
     const service = new ProgressService(
-      factoryWithClient(createClient({ maybeSingle: { data: { progress: { version: 1 }, updated_at: 'now' }, error: null } })),
+      factoryWithClient(
+        createClient({
+          maybeSingle: { data: { progress: { version: 1 }, updated_at: 'now' }, error: null },
+        }),
+      ),
     );
 
-    await expect(service.getOne('token', 'user-1', 'hy')).rejects.toBeInstanceOf(InternalServerErrorException);
+    await expect(service.getOne('token', 'user-1', 'hy')).rejects.toBeInstanceOf(
+      InternalServerErrorException,
+    );
   });
 
   it('rejects invalid incoming payloads', async () => {
-    const service = new ProgressService(factoryWithClient(createClient({ maybeSingle: { data: null, error: null } })));
+    const service = new ProgressService(
+      factoryWithClient(createClient({ maybeSingle: { data: null, error: null } })),
+    );
 
-    await expect(service.upsert('token', 'user-1', 'hy', { progress: { version: 1, letters: {} } })).rejects.toBeInstanceOf(
-      BadRequestException,
+    await expect(
+      service.upsert('token', 'user-1', 'hy', { progress: { version: 1, letters: {} } }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('records lesson completion with the default XP and hearts', async () => {
+    const client = createClient({ maybeSingle: { data: null, error: null } });
+    const service = new ProgressService(factoryWithClient(client));
+
+    await expect(
+      service.completeLesson('token', 'user-1', 'hy', { lessonId: 'hy-u1-l1' }),
+    ).resolves.toEqual({ completedLessons: ['hy-u1-l1'], xp: 10, streakCount: 1, hearts: 5 });
+    expect(client.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        progress: expect.objectContaining({ completedLessons: ['hy-u1-l1'], xp: 10 }),
+      }),
+      { onConflict: 'user_id,script_id' },
     );
   });
 
@@ -83,6 +114,10 @@ describe('ProgressService', () => {
           script_id: 'hy',
           progress: {
             version: 2,
+            completedLessons: [],
+            xp: 0,
+            hearts: 5,
+            streakCount: 0,
             letters: {
               ա: { hintLevel: 1, consecutiveCorrect: 1, wrongAnswers: 0, updatedAtMs: 20 },
               բ: { hintLevel: 0, consecutiveCorrect: 3, wrongAnswers: 1, updatedAtMs: 30 },

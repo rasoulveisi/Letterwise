@@ -1,13 +1,24 @@
-import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import {
-  LessonCompleteRequestSchema,
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  readLessonCompletion,
+  readProgress,
+  readProgressRequest,
   type LessonCompleteResponse,
-  UpsertProgressRequestSchema,
 } from '@letterwise/progress/contracts';
-import { mergeProgressV2, type AppProgressV2 } from '@letterwise/progress/domain';
+import {
+  applyLessonCompletion,
+  mergeProgressV2,
+  type AppProgressV2,
+  type ProgressResponse,
+} from '@letterwise/progress/domain';
 import { isKnownScriptId, KNOWN_SCRIPT_IDS } from '@letterwise/scripts/domain';
 import { SupabaseClientFactory } from '../supabase/supabase-client.factory';
-import type { ProgressListResponse, ProgressResponse, ProgressRow } from './progress.types';
+import type { ProgressListResponse, ProgressRow } from './progress.types';
 
 @Injectable()
 export class ProgressService {
@@ -49,17 +60,19 @@ export class ProgressService {
     };
   }
 
-  async upsert(accessToken: string, userId: string, scriptId: string, body: unknown): Promise<ProgressResponse> {
+  async upsert(
+    accessToken: string,
+    userId: string,
+    scriptId: string,
+    body: unknown,
+  ): Promise<ProgressResponse> {
     this.assertScriptId(scriptId);
-    const parsed = UpsertProgressRequestSchema.safeParse(body);
-    if (!parsed.success) {
-      throw new BadRequestException('Invalid progress payload');
-    }
+    const incoming = readProgressRequest(body);
+    if (!incoming) throw new BadRequestException('Invalid progress payload');
 
-    const incoming = parsed.data.progress as AppProgressV2;
     const existing = await this.selectOne(accessToken, userId, scriptId);
     const remote = existing ? this.parseStoredProgress(existing.progress) : null;
-    const merged = mergeProgressV2(remote, incoming);
+    const merged = mergeProgressV2(remote, incoming as AppProgressV2);
     const client = this.supabaseFactory.forUserToken(accessToken);
 
     const { data, error } = await client
@@ -96,67 +109,21 @@ export class ProgressService {
     scriptId: string,
     body: unknown,
   ): Promise<LessonCompleteResponse> {
-    const parsed = LessonCompleteRequestSchema.safeParse(body);
-    if (!parsed.success) {
-      throw new BadRequestException('Invalid lesson complete payload');
-    }
+    const completion = readLessonCompletion(body);
+    if (!completion) throw new BadRequestException('Invalid lesson complete payload');
     this.assertScriptId(scriptId);
 
     const existing = await this.selectOne(accessToken, userId, scriptId);
-    const existingProgress: AppProgressV2 = existing
+    const progress: AppProgressV2 = existing
       ? this.parseStoredProgress(existing.progress)
       : { version: 2, letters: {} };
-    const rawProgress =
-      existing?.progress && typeof existing.progress === 'object'
-        ? (existing.progress as Record<string, unknown>)
-        : {};
-
-    const existingCompleted =
-      existingProgress.completedLessons ??
-      (rawProgress['completedLessons'] as readonly string[] | undefined) ??
-      [];
-    const completedLessons = Array.from(new Set([...existingCompleted, parsed.data.lessonId]));
-
-    const existingXp =
-      existingProgress.xp ?? (rawProgress['xp'] as number | undefined) ?? 0;
-    const xp = existingXp + parsed.data.xpGained;
-
-    const today = new Date().toISOString().slice(0, 10);
-    const lastDate =
-      existingProgress.lastCompletedDate ??
-      (rawProgress['lastCompletedDate'] as string | undefined);
-    let streak =
-      existingProgress.streakCount ??
-      (rawProgress['streakCount'] as number | undefined) ??
-      0;
-    if (!lastDate) {
-      streak = 1;
-    } else if (lastDate === today) {
-      streak = Math.max(streak, 1);
-    } else {
-      const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-      if (lastDate === yesterday) {
-        streak += 1;
-      } else {
-        streak = 1;
-      }
-    }
-
-    const hearts =
-      parsed.data.hearts ??
-      existingProgress.hearts ??
-      (rawProgress['hearts'] as number | undefined) ??
-      5;
-
-    const updatedProgress: AppProgressV2 = {
-      ...existingProgress,
-      completedLessons,
-      xp,
-      streakCount: streak,
-      hearts,
-      lastCompletedDate: today,
-    };
-
+    const updatedProgress = applyLessonCompletion(
+      progress,
+      completion.lessonId,
+      completion.xpGained ?? 10,
+      completion.hearts ?? progress.hearts ?? 5,
+    );
+    const { completedLessons, xp, streakCount, hearts } = updatedProgress;
     const client = this.supabaseFactory.forUserToken(accessToken);
 
     const upsertPayloadWithColumns = {
@@ -166,7 +133,7 @@ export class ProgressService {
       completed_lessons: completedLessons,
       xp,
       hearts,
-      streak_count: streak,
+      streak_count: streakCount,
     };
 
     const { error: upsertError } = await client
@@ -174,16 +141,14 @@ export class ProgressService {
       .upsert(upsertPayloadWithColumns, { onConflict: 'user_id,script_id' });
 
     if (upsertError) {
-      const fallback = await client
-        .from('user_script_progress')
-        .upsert(
-          {
-            user_id: userId,
-            script_id: scriptId,
-            progress: updatedProgress,
-          },
-          { onConflict: 'user_id,script_id' },
-        );
+      const fallback = await client.from('user_script_progress').upsert(
+        {
+          user_id: userId,
+          script_id: scriptId,
+          progress: updatedProgress,
+        },
+        { onConflict: 'user_id,script_id' },
+      );
 
       if (fallback.error) {
         throw new InternalServerErrorException(fallback.error.message);
@@ -193,12 +158,16 @@ export class ProgressService {
     return {
       completedLessons,
       xp,
-      streakCount: streak,
+      streakCount,
       hearts,
     };
   }
 
-  private async selectOne(accessToken: string, userId: string, scriptId: string): Promise<ProgressRow | null> {
+  private async selectOne(
+    accessToken: string,
+    userId: string,
+    scriptId: string,
+  ): Promise<ProgressRow | null> {
     const client = this.supabaseFactory.forUserToken(accessToken);
     const { data, error } = await client
       .from('user_script_progress')
@@ -221,10 +190,10 @@ export class ProgressService {
   }
 
   private parseStoredProgress(progress: unknown): AppProgressV2 {
-    const parsed = UpsertProgressRequestSchema.shape.progress.safeParse(progress);
-    if (!parsed.success) {
+    const snapshot = readProgress(progress);
+    if (!snapshot) {
       throw new InternalServerErrorException('Stored progress is malformed');
     }
-    return parsed.data as AppProgressV2;
+    return snapshot as AppProgressV2;
   }
 }

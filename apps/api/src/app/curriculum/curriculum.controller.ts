@@ -1,5 +1,5 @@
 import { Controller, Get, Param } from '@nestjs/common';
-import type { CurriculumResponse } from '@letterwise/progress/contracts';
+import type { CurriculumResponse } from '@letterwise/scripts/domain';
 import { CurriculumService } from './curriculum.service';
 
 @Controller('curriculum')
