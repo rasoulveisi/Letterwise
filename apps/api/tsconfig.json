@@ -11,6 +11,8 @@
     }
   ],
   "compilerOptions": {
+    "rootDir": "../..",
+    "module": "node20",
     "esModuleInterop": true
   }
 }
