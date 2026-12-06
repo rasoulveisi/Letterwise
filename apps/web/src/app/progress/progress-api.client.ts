@@ -1,20 +1,9 @@
-import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { AppProgressV2, ProgressResponse } from '@letterwise/progress/domain';
-import type { LessonCompleteRequest, LessonCompleteResponse } from '@letterwise/progress/contracts';
-import type { CurriculumResponse } from '@letterwise/scripts/domain';
 import { environment } from '../../environments/environment';
-import { AuthService } from './auth.service';
-
-export const authInterceptor: HttpInterceptorFn = (request, next) => {
-  const auth = inject(AuthService);
-  const token = auth.accessToken();
-  if (!token || !request.url.startsWith(environment.apiBaseUrl)) {
-    return next(request);
-  }
-  return next(request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
-};
+import { AuthService } from '../core/auth/auth.service';
 
 @Injectable({ providedIn: 'root' })
 export class ProgressApiClient {
@@ -32,26 +21,6 @@ export class ProgressApiClient {
     return this.withAuthRetry(() =>
       firstValueFrom(
         this.http.put<ProgressResponse>(`${this.baseUrl}/progress/${scriptId}`, { progress }),
-      ),
-    );
-  }
-
-  getCurriculum(scriptId: string): Promise<CurriculumResponse> {
-    return firstValueFrom(
-      this.http.get<CurriculumResponse>(`${this.baseUrl}/curriculum/${scriptId}`),
-    );
-  }
-
-  completeLesson(
-    scriptId: string,
-    payload: LessonCompleteRequest,
-  ): Promise<LessonCompleteResponse> {
-    return this.withAuthRetry(() =>
-      firstValueFrom(
-        this.http.put<LessonCompleteResponse>(
-          `${this.baseUrl}/progress/${scriptId}/lesson-complete`,
-          payload,
-        ),
       ),
     );
   }

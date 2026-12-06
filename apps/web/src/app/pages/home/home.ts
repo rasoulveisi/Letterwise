@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ALL_SCRIPTS } from '../../core/script-registry';
+import { ALL_SCRIPTS } from '../../learning/script-registry';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

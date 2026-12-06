@@ -1,9 +1,13 @@
-import type { ConfusablePair } from './models';
-
 /** One grapheme + roman / Latin / pinyin scaffold (not a translation). */
 export interface AlphabetEntry {
   readonly letter: string;
   readonly latinHint: string;
+}
+
+export interface ConfusablePair {
+  readonly id: string;
+  readonly glyphs: readonly [string, string];
+  readonly latinHints: readonly [string, string];
 }
 
 export interface ScriptDefinition {

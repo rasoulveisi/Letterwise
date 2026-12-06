@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
-import type { AppProgress, AppProgressV2 } from '@letterwise/progress/domain';
+import { toProgressV2, type AppProgress, type AppProgressV2 } from '@letterwise/progress/domain';
 import { KNOWN_SCRIPT_IDS } from '@letterwise/scripts/domain';
-import { loadProgress, migrateProgressForSync, progressStorageKey, saveProgress } from '../core/progress-storage';
+import { loadProgress, progressStorageKey, saveProgress } from './progress-storage';
 
 @Injectable({ providedIn: 'root' })
 export class ProgressRepository {
@@ -14,16 +14,14 @@ export class ProgressRepository {
   }
 
   loadForSync(scriptId: string, updatedAtMs?: number): AppProgressV2 {
-    const progress = migrateProgressForSync(this.load(scriptId), updatedAtMs);
+    const progress = toProgressV2(this.load(scriptId), updatedAtMs);
     this.save(scriptId, progress);
     return progress;
   }
 
-  saveCanonical(scriptId: string, progress: AppProgressV2): void {
-    this.save(scriptId, progress);
-  }
-
   knownLocalScriptIds(): readonly string[] {
-    return KNOWN_SCRIPT_IDS.filter((scriptId) => globalThis.localStorage?.getItem(progressStorageKey(scriptId)));
+    return KNOWN_SCRIPT_IDS.filter((scriptId) =>
+      globalThis.localStorage?.getItem(progressStorageKey(scriptId)),
+    );
   }
 }

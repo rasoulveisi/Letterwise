@@ -1,4 +1,4 @@
-import type { HintLevel } from './models';
+import type { HintLevel } from '@letterwise/progress/domain';
 
 const MAX_LEVEL: HintLevel = 2;
 

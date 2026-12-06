@@ -7,13 +7,13 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { buildSessionExercises } from '../../core/session-builder';
-import type { Exercise } from '../../core/models';
-import { nextHintLevelAfterResult } from '../../core/hint-policy';
 import { LetterPick } from '../../exercises/letter-pick/letter-pick';
 import { MinimalPairPick } from '../../exercises/minimal-pair-pick/minimal-pair-pick';
-import { ProgressService } from '../../services/progress.service';
-import { ScriptContextService } from '../../services/script-context.service';
+import { nextHintLevelAfterResult } from '../../learning/hint-policy';
+import { ProgressService } from '../../progress/progress.service';
+import { ScriptContextService } from '../script-shell/script-context.service';
+import { buildSessionExercises } from './session-builder';
+import type { Exercise } from './session-exercise';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

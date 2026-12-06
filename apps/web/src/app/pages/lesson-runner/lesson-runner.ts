@@ -8,8 +8,9 @@ import {
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import type { CurriculumLesson } from '@letterwise/scripts/domain';
-import { ProgressService } from '../../services/progress.service';
+import type { CurriculumExercise, CurriculumLesson } from '@letterwise/scripts/domain';
+import { shuffle } from '../../learning/shuffle';
+import { ProgressService } from '../../progress/progress.service';
 import { DecodeCognateExercise } from './decode-cognate-exercise/decode-cognate-exercise';
 import { LetterPairExercise } from './letter-pair-exercise/letter-pair-exercise';
 import { PhoneticSelectExercise } from './phonetic-select-exercise/phonetic-select-exercise';
@@ -64,11 +65,8 @@ export class LessonRunner implements OnInit {
     }
   });
 
-  protected readonly exercises = computed(() => this.lesson().exercises);
-  protected readonly totalExercises = computed(() => this.exercises().length);
-  protected readonly currentExercise = computed(
-    () => this.exercises()[this.currentIndex()] ?? null,
-  );
+  protected readonly totalExercises = computed(() => this.lesson().exercises.length);
+  protected readonly currentExercise = signal<CurriculumExercise | null>(null);
 
   protected readonly selectedAnswer = signal<string | null>(null);
   protected readonly assembledTokens = signal<WordToken[]>([]);
@@ -180,7 +178,12 @@ export class LessonRunner implements OnInit {
     this.selectedAnswer.set(null);
     this.feedbackState.set('idle');
     this.assembledTokens.set([]);
-    const exercise = this.currentExercise();
+    const exercise = this.lesson().exercises[index] ?? null;
+    this.currentExercise.set(
+      exercise && exercise.type !== 'WORD_BUILDER'
+        ? { ...exercise, options: shuffle(exercise.options) }
+        : exercise,
+    );
     this.remainingTokens.set(
       exercise?.type === 'WORD_BUILDER' ? exercise.tokens.map((text, id) => ({ id, text })) : [],
     );

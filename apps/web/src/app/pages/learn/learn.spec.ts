@@ -4,9 +4,9 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { of } from 'rxjs';
-import { HY_SCRIPT } from '../../core/scripts/hy.script';
-import { PageNavBackController } from '../../services/page-nav-back.controller';
-import { ScriptContextService } from '../../services/script-context.service';
+import { HY_SCRIPT } from '../../learning/scripts/hy.script';
+import { PageNavBackController } from '../script-shell/page-nav-back.controller';
+import { ScriptContextService } from '../script-shell/script-context.service';
 import { Learn } from './learn';
 
 describe('Learn', () => {

@@ -3,9 +3,9 @@ import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { HY_SCRIPT } from '../../core/scripts/hy.script';
-import { ProgressService } from '../../services/progress.service';
-import { ScriptContextService } from '../../services/script-context.service';
+import { HY_SCRIPT } from '../../learning/scripts/hy.script';
+import { ProgressService } from '../../progress/progress.service';
+import { ScriptContextService } from '../script-shell/script-context.service';
 import { Session } from './session';
 
 describe('Session', () => {

@@ -2,7 +2,7 @@ import { computed, inject, Injectable } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
-import { getScriptDefinition } from '../core/script-registry';
+import { getScriptDefinition } from '../../learning/script-registry';
 
 @Injectable()
 export class ScriptContextService {

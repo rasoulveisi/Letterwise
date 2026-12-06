@@ -1,5 +1,4 @@
-import type { ConfusablePair } from './models';
-import type { ScriptDefinition } from './script-types';
+import type { ConfusablePair, ScriptDefinition } from './script-types';
 
 export function allLetters(def: ScriptDefinition): string[] {
   return def.alphabet.map((e) => e.letter);

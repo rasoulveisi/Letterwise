@@ -2,8 +2,8 @@ import { signal } from '@angular/core';
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import type { AppProgressV2 } from '@letterwise/progress/domain';
-import { AuthService } from './auth.service';
+import type { AppProgressV2, ProgressResponse } from '@letterwise/progress/domain';
+import { AuthService } from '../core/auth/auth.service';
 import { ProgressApiClient } from './progress-api.client';
 import { ProgressRepository } from './progress.repository';
 import { ProgressSyncService } from './progress-sync.service';
@@ -22,6 +22,8 @@ describe('ProgressSyncService', () => {
 
   afterEach(() => {
     TestBed.resetTestingModule();
+    localStorage.clear();
+    vi.useRealTimers();
   });
 
   function setupService({
@@ -31,14 +33,14 @@ describe('ProgressSyncService', () => {
   }: {
     signedIn: boolean;
     api: Partial<ProgressApiClient>;
-    repository: Partial<ProgressRepository>;
+    repository?: Partial<ProgressRepository>;
   }) {
     TestBed.configureTestingModule({
       providers: [
         { provide: PLATFORM_ID, useValue: 'browser' },
         { provide: AuthService, useValue: { signedIn: signal(signedIn) } },
         { provide: ProgressApiClient, useValue: api },
-        { provide: ProgressRepository, useValue: repository },
+        ...(repository ? [{ provide: ProgressRepository, useValue: repository }] : []),
         ProgressSyncService,
       ],
     });
@@ -54,7 +56,7 @@ describe('ProgressSyncService', () => {
     const getProgress = vi.fn();
     const putProgress = vi.fn();
     const loadForSync = vi.fn();
-    const saveCanonical = vi.fn();
+    const save = vi.fn();
 
     const svc = setupService({
       signedIn: false,
@@ -62,7 +64,7 @@ describe('ProgressSyncService', () => {
       repository: {
         knownLocalScriptIds: vi.fn(() => []),
         loadForSync,
-        saveCanonical,
+        save,
       } as unknown as Partial<ProgressRepository>,
     });
 
@@ -72,7 +74,7 @@ describe('ProgressSyncService', () => {
     expect(getProgress).not.toHaveBeenCalled();
     expect(putProgress).not.toHaveBeenCalled();
     expect(loadForSync).not.toHaveBeenCalled();
-    expect(saveCanonical).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
     expect(svc.status()).toBe('local');
   });
 
@@ -90,7 +92,7 @@ describe('ProgressSyncService', () => {
       }),
     };
     const loadForSync = vi.fn().mockReturnValue(localProgress);
-    const saveCanonical = vi.fn();
+    const save = vi.fn();
 
     const svc = setupService({
       signedIn: true,
@@ -98,7 +100,7 @@ describe('ProgressSyncService', () => {
       repository: {
         knownLocalScriptIds: vi.fn(() => []),
         loadForSync,
-        saveCanonical,
+        save,
       } as unknown as Partial<ProgressRepository>,
     });
 
@@ -108,13 +110,20 @@ describe('ProgressSyncService', () => {
 
     expect(api.getProgress).toHaveBeenCalledWith('hy');
     expect(loadForSync).toHaveBeenCalledWith('hy');
-    expect(saveCanonical).toHaveBeenCalledExactlyOnceWith('hy', localProgress);
+    expect(save).toHaveBeenCalledExactlyOnceWith('hy', localProgress);
     expect(api.putProgress).not.toHaveBeenCalled();
     expect(svc.status()).toBe('saved');
   });
 
   it('uploads device progress when the signed-in account has no saved snapshot', async () => {
-    const saved = { scriptId: 'hy', progress: localProgress, updatedAt: 'saved-date' };
+    const completedOnDevice = {
+      ...localProgress,
+      completedLessons: ['hy-u1-l1'],
+      xp: 40,
+      hearts: 4,
+      streakCount: 1,
+    };
+    const saved = { scriptId: 'hy', progress: completedOnDevice, updatedAt: 'saved-date' };
     const api = {
       getProgress: vi.fn().mockResolvedValue({ scriptId: 'hy', progress: null, updatedAt: null }),
       putProgress: vi.fn().mockResolvedValue(saved),
@@ -124,15 +133,73 @@ describe('ProgressSyncService', () => {
       api,
       repository: {
         knownLocalScriptIds: () => [],
-        loadForSync: () => localProgress,
-        saveCanonical: vi.fn(),
+        loadForSync: () => completedOnDevice,
+        load: () => completedOnDevice,
+        save: vi.fn(),
       },
     });
 
     svc.connectScript(signal('hy'));
     TestBed.tick();
 
-    await vi.waitFor(() => expect(svc.statusLabel()).toBe('Saved'));
-    expect(api.putProgress).toHaveBeenCalledExactlyOnceWith('hy', localProgress);
+    await vi.waitFor(() => expect(svc.status()).toBe('saved'), { timeout: 2_000 });
+    expect(api.putProgress).toHaveBeenCalledExactlyOnceWith('hy', completedOnDevice);
+  });
+
+  it('keeps a new answer while an older upload is in flight', async () => {
+    let finishFirstUpload!: (response: ProgressResponse) => void;
+    const firstUpload = new Promise<ProgressResponse>((resolve) => {
+      finishFirstUpload = resolve;
+    });
+    const latestProgress: AppProgressV2 = {
+      ...localProgress,
+      letters: {
+        ...localProgress.letters,
+        բ: { hintLevel: 0, consecutiveCorrect: 1, wrongAnswers: 0, updatedAtMs: 20 },
+      },
+    };
+    const api = {
+      getProgress: vi.fn().mockResolvedValue({
+        scriptId: 'hy',
+        progress: null,
+        updatedAt: null,
+      }),
+      putProgress: vi.fn().mockReturnValueOnce(firstUpload).mockResolvedValue({
+        scriptId: 'hy',
+        progress: latestProgress,
+        updatedAt: 'saved-date',
+      }),
+    };
+    const sync = setupService({ signedIn: true, api });
+    const repository = TestBed.inject(ProgressRepository);
+    repository.save('hy', localProgress);
+
+    sync.connectScript(signal('hy'));
+    TestBed.tick();
+    await vi.waitFor(
+      () => expect(api.putProgress).toHaveBeenCalledExactlyOnceWith('hy', localProgress),
+      { timeout: 2_000 },
+    );
+    vi.useFakeTimers();
+
+    repository.save('hy', latestProgress);
+    sync.schedulePush('hy');
+    await vi.advanceTimersByTimeAsync(1_000);
+    const uploadCountWhileWaiting = api.putProgress.mock.calls.length;
+
+    finishFirstUpload({ scriptId: 'hy', progress: localProgress, updatedAt: 'saved-date' });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(repository.load('hy')).toMatchObject(latestProgress);
+    expect(uploadCountWhileWaiting).toBe(1);
+    expect(sync.status()).toBe('pending');
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(api.putProgress).toHaveBeenCalledTimes(2);
+    expect(api.putProgress).toHaveBeenLastCalledWith(
+      'hy',
+      expect.objectContaining({ letters: latestProgress.letters }),
+    );
+    expect(sync.status()).toBe('saved');
   });
 });

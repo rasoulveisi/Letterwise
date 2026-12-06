@@ -140,7 +140,12 @@ describe('ProgressService', () => {
       },
     });
 
-    expect(client.lastUpsert.progress).toEqual(response.progress);
+    expect(client.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ progress: response.progress }),
+      {
+        onConflict: 'user_id,script_id',
+      },
+    );
     expect(response.updatedAt).toBe('saved-date');
   });
 });
@@ -166,7 +171,6 @@ function createClient(results: {
   single?: { data: unknown; error: { message: string } | null };
 }) {
   const client = {
-    lastUpsert: undefined as never,
     from: jest.fn().mockReturnThis(),
     select: jest.fn().mockReturnThis(),
     eq: jest.fn().mockReturnThis(),
@@ -174,10 +178,7 @@ function createClient(results: {
       return results.select;
     }),
     maybeSingle: jest.fn(() => results.maybeSingle),
-    upsert: jest.fn(function (this: typeof client, payload: never) {
-      this.lastUpsert = payload;
-      return this;
-    }),
+    upsert: jest.fn().mockReturnThis(),
     single: jest.fn(() => results.single),
   };
 

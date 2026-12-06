@@ -3,14 +3,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { ARMENIAN_CURRICULUM } from '@letterwise/scripts/domain';
 import { map } from 'rxjs';
-import { ProgressApiClient } from '../../services/progress-api.client';
-import { ScriptContextService } from '../../services/script-context.service';
+import { CurriculumApiClient } from '../../learning/curriculum-api.client';
+import { ScriptContextService } from '../script-shell/script-context.service';
 
 @Injectable()
 export class LessonContent {
   private readonly route = inject(ActivatedRoute);
   private readonly scriptContext = inject(ScriptContextService);
-  private readonly api = inject(ProgressApiClient);
+  private readonly api = inject(CurriculumApiClient);
   private readonly lessonId = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('lessonId'))),
   );
