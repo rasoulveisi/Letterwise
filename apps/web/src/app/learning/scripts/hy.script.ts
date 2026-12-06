@@ -1,4 +1,4 @@
-import { EASTERN_ARMENIAN_ALPHABET } from '../armenian-alphabet';
+import { EASTERN_ARMENIAN_ALPHABET } from './armenian-alphabet';
 import type { ScriptDefinition } from '../script-types';
 
 export const HY_SCRIPT: ScriptDefinition = {

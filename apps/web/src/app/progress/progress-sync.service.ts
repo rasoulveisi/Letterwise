@@ -13,11 +13,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { fromEvent, map, merge, of } from 'rxjs';
 import { isPlatformBrowser } from '@angular/common';
 import { mergeProgressV2, progressV2Equals, type AppProgressV2 } from '@letterwise/progress/domain';
-import { AuthService } from './auth.service';
+import { AuthService } from '../core/auth/auth.service';
 import { ProgressApiClient } from './progress-api.client';
 import { ProgressRepository } from './progress.repository';
 
 export type SyncStatus = 'local' | 'offline' | 'pending' | 'syncing' | 'saved' | 'error';
+
+const PUSH_DELAY_MS = 700;
 
 @Injectable({ providedIn: 'root' })
 export class ProgressSyncService {
@@ -26,6 +28,7 @@ export class ProgressSyncService {
   private readonly api = inject(ProgressApiClient);
   private readonly repository = inject(ProgressRepository);
   private readonly pushTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly uploadingScripts = new Set<string>();
   private readonly activeScript = signal<Signal<string | undefined> | undefined>(undefined);
   private readonly browser = isPlatformBrowser(this.platformId);
   private readonly online = toSignal(
@@ -44,17 +47,10 @@ export class ProgressSyncService {
       if (!this.browser || !this.online() || !this.auth.signedIn()) return undefined;
       return { activeScript: this.activeScript()?.() };
     },
-    loader: async ({ params, abortSignal }) => {
-      const scripts = this.repository.knownLocalScriptIds();
-      const active = params.activeScript;
-      const primary = active ? [await this.readRemote(active)] : [];
-      const otherScripts = scripts.filter((scriptId) => scriptId !== active);
-      return abortSignal.aborted
-        ? []
-        : [
-            ...primary,
-            ...(await Promise.all(otherScripts.map((scriptId) => this.readRemote(scriptId)))),
-          ];
+    loader: ({ params }) => {
+      const scriptIds = new Set(this.repository.knownLocalScriptIds());
+      if (params.activeScript) scriptIds.add(params.activeScript);
+      return Promise.all([...scriptIds].map((scriptId) => this.readRemote(scriptId)));
     },
   });
 
@@ -65,17 +61,6 @@ export class ProgressSyncService {
     if (this.remoteProgress.error()) return 'error';
     return this.syncStatus();
   });
-  readonly statusLabel = computed(() => {
-    const labels: Record<SyncStatus, string> = {
-      local: 'Local',
-      offline: 'Offline',
-      pending: 'Pending',
-      syncing: 'Syncing',
-      saved: 'Saved',
-      error: 'Pending',
-    };
-    return labels[this.status()];
-  });
 
   constructor() {
     effect(() => {
@@ -83,7 +68,7 @@ export class ProgressSyncService {
       const snapshots = this.remoteProgress.value();
       untracked(() => {
         for (const snapshot of snapshots) {
-          if (snapshot) this.saveRemote(snapshot.scriptId, snapshot.progress);
+          if (snapshot) this.mergeRemoteProgress(snapshot.scriptId, snapshot.progress);
         }
         if (snapshots.includes(null)) this.syncStatus.set('error');
       });
@@ -98,17 +83,14 @@ export class ProgressSyncService {
   }
 
   schedulePush(scriptId: string): void {
-    if (!this.auth.signedIn()) {
-      return;
-    }
+    if (!this.auth.signedIn()) return;
     this.syncStatus.set('pending');
-    const existing = this.pushTimers.get(scriptId);
-    if (existing) {
-      clearTimeout(existing);
-    }
+    if (this.uploadingScripts.has(scriptId)) return;
+
+    clearTimeout(this.pushTimers.get(scriptId));
     this.pushTimers.set(
       scriptId,
-      setTimeout(() => void this.pushScript(scriptId), 700),
+      setTimeout(() => void this.pushScript(scriptId), PUSH_DELAY_MS),
     );
   }
 
@@ -121,31 +103,38 @@ export class ProgressSyncService {
     }
   }
 
-  private saveRemote(scriptId: string, remote: AppProgressV2 | null): void {
+  private mergeRemoteProgress(scriptId: string, remote: AppProgressV2 | null): void {
     const local = this.repository.loadForSync(scriptId);
     const merged = mergeProgressV2(remote, local);
-    this.repository.saveCanonical(scriptId, merged);
+    this.repository.save(scriptId, merged);
     if (!progressV2Equals(remote, merged)) {
-      void this.pushScript(scriptId);
-    } else {
+      this.schedulePush(scriptId);
+    } else if (!this.pushTimers.size && !this.uploadingScripts.size) {
       this.syncStatus.set('saved');
     }
   }
 
   private async pushScript(scriptId: string): Promise<void> {
-    if (!this.auth.signedIn()) {
-      return;
-    }
+    this.pushTimers.delete(scriptId);
+    if (!this.auth.signedIn()) return;
+
+    this.uploadingScripts.add(scriptId);
     this.syncStatus.set('syncing');
+    let needsAnotherUpload = false;
     try {
-      const local = this.repository.loadForSync(scriptId);
-      const saved = await this.api.putProgress(scriptId, local);
-      if (saved.progress) {
-        this.repository.saveCanonical(scriptId, saved.progress);
-      }
-      this.syncStatus.set('saved');
+      const sent = this.repository.loadForSync(scriptId);
+      const saved = await this.api.putProgress(scriptId, sent).catch(() => null);
+      const current = this.repository.load(scriptId);
+      needsAnotherUpload = current.version !== 2 || !progressV2Equals(sent, current);
+      if (needsAnotherUpload) return;
+
+      if (saved?.progress) this.repository.save(scriptId, saved.progress);
+      this.syncStatus.set(saved ? 'saved' : 'error');
     } catch {
       this.syncStatus.set('error');
+    } finally {
+      this.uploadingScripts.delete(scriptId);
+      if (needsAnotherUpload) this.schedulePush(scriptId);
     }
   }
 }

@@ -1,6 +1,8 @@
-import type { AppProgress, Exercise } from './models';
-import { allLetters, romanHintFor } from './script-helpers';
-import type { ScriptDefinition } from './script-types';
+import type { AppProgress } from '@letterwise/progress/domain';
+import { allLetters, romanHintFor } from '../../learning/script-helpers';
+import type { ScriptDefinition } from '../../learning/script-types';
+import { shuffle } from '../../learning/shuffle';
+import type { Exercise } from './session-exercise';
 
 export interface BuildSessionOptions {
   readonly random: () => number;
@@ -17,15 +19,6 @@ function pickWeightedWeakLetters(
   const keys = entries.map(([k]) => k);
   const pool = keys.length ? keys : allLetters(def);
   return pool.slice(0, limit);
-}
-
-function shuffle<T>(items: T[], random: () => number): T[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j]!, copy[i]!];
-  }
-  return copy;
 }
 
 function randomItem<T>(arr: readonly T[], random: () => number): T {

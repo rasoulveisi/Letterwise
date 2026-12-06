@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { latinScaffoldForHint } from '../../core/hint-policy';
-import type { HintLevel } from '../../core/models';
+import type { HintLevel } from '@letterwise/progress/domain';
+import { latinScaffoldForHint } from '../../learning/hint-policy';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

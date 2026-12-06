@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildSessionExercises } from './session-builder';
-import { emptyProgress } from './progress-storage';
-import { HY_SCRIPT } from './scripts/hy.script';
+import { emptyProgress } from '@letterwise/progress/domain';
+import { HY_SCRIPT } from '../../learning/scripts/hy.script';
 
 function rng(seed: number) {
   return () => {

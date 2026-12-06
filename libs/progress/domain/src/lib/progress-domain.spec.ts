@@ -1,5 +1,6 @@
 import {
   createMonotonicTimestamp,
+  emptyProgress,
   mergeProgressV2,
   migrateV1ToV2,
   progressV2Equals,
@@ -14,6 +15,12 @@ const remote: AppProgressV2 = {
 };
 
 describe('progress domain', () => {
+  it('emptyProgress returns a versioned empty map', () => {
+    const progress = emptyProgress();
+    expect(progress.version).toBe(2);
+    expect(progress.letters).toEqual({});
+  });
+
   it('lets the higher updatedAtMs win per letter', () => {
     const local: AppProgressV2 = {
       version: 2,
@@ -93,10 +100,28 @@ describe('progress domain', () => {
   it('compares v2 progress deterministically regardless of key order', () => {
     expect(
       progressV2Equals(
-        { version: 2, letters: { ա: remote.letters['ա'], բ: { ...remote.letters['ա'], updatedAtMs: 20 } } },
-        { version: 2, letters: { բ: { ...remote.letters['ա'], updatedAtMs: 20 }, ա: remote.letters['ա'] } },
+        {
+          version: 2,
+          letters: { ա: remote.letters['ա'], բ: { ...remote.letters['ա'], updatedAtMs: 20 } },
+        },
+        {
+          version: 2,
+          letters: { բ: { ...remote.letters['ա'], updatedAtMs: 20 }, ա: remote.letters['ա'] },
+        },
       ),
     ).toBe(true);
     expect(progressV2Equals(remote, { version: 2, letters: {} })).toBe(false);
+  });
+
+  it('detects a new lesson or answer when the number of entries stays the same', () => {
+    const progress = { ...remote, completedLessons: ['hy-u1-l1'] };
+    const differentLesson = { ...progress, completedLessons: ['hy-u1-l2'] };
+    const differentAnswer = {
+      ...progress,
+      letters: { ա: { ...remote.letters['ա'], consecutiveCorrect: 3 } },
+    };
+
+    expect(progressV2Equals(progress, differentLesson)).toBe(false);
+    expect(progressV2Equals(progress, differentAnswer)).toBe(false);
   });
 });

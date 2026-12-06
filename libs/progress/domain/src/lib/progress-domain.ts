@@ -35,6 +35,14 @@ export interface ProgressResponse {
 
 type MaybeTimestampedLetter = LetterProgressV1 & Partial<Pick<LetterProgressV2, 'updatedAtMs'>>;
 
+export function emptyProgress(): AppProgressV2 {
+  return { version: 2, letters: {}, completedLessons: [], xp: 0, hearts: 5, streakCount: 0 };
+}
+
+export function toProgressV2(progress: AppProgress, updatedAtMs = Date.now()): AppProgressV2 {
+  return progress.version === 2 ? progress : migrateV1ToV2(progress, updatedAtMs);
+}
+
 export function migrateV1ToV2(progress: AppProgressV1, updatedAtMs: number): AppProgressV2 {
   return {
     version: 2,
@@ -95,7 +103,31 @@ export function progressV2Equals(
     return left === right;
   }
 
-  return stableStringify(left) === stableStringify(right);
+  if (
+    left.xp !== right.xp ||
+    left.hearts !== right.hearts ||
+    left.streakCount !== right.streakCount ||
+    left.lastCompletedDate !== right.lastCompletedDate ||
+    left.completedLessons?.length !== right.completedLessons?.length ||
+    left.completedLessons?.some((lessonId, index) => lessonId !== right.completedLessons?.[index])
+  ) {
+    return false;
+  }
+
+  const letters = Object.entries(left.letters);
+  return (
+    letters.length === Object.keys(right.letters).length &&
+    letters.every(([key, letter]) => {
+      const other = right.letters[key];
+      return (
+        other !== undefined &&
+        letter.hintLevel === other.hintLevel &&
+        letter.consecutiveCorrect === other.consecutiveCorrect &&
+        letter.wrongAnswers === other.wrongAnswers &&
+        letter.updatedAtMs === other.updatedAtMs
+      );
+    })
+  );
 }
 
 function chooseLetter(
@@ -122,17 +154,4 @@ function chooseLetter(
     return localLetter;
   }
   return remoteLetter;
-}
-
-function stableStringify(value: unknown): string {
-  if (Array.isArray(value)) {
-    return `[${value.map(stableStringify).join(',')}]`;
-  }
-  if (value && typeof value === 'object') {
-    return `{${Object.entries(value)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, entry]) => `${JSON.stringify(key)}:${stableStringify(entry)}`)
-      .join(',')}}`;
-  }
-  return JSON.stringify(value);
 }

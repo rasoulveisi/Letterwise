@@ -21,7 +21,7 @@ The repo was previously named `Alphabet`; some older chats, plans, and remote hi
 - `apps/api` - NestJS API for health checks and authenticated progress sync.
 - `libs/scripts/domain` - shared script metadata/domain helpers.
 - `libs/progress/domain` - progress merge/snapshot domain logic.
-- `libs/progress/contracts` - shared API contract schemas/types.
+- `libs/progress/contracts` - shared API payload types and boundary checks.
 - `docs/WALKTHROUGH.md` - lesson flow and small feature ideas.
 - `specs/supabase` - Supabase SQL migrations/setup scripts.
 - `tools/write-web-env.mjs` - generates ignored Angular local environment files from env vars.
@@ -157,7 +157,7 @@ The actual deployment config may contain real hostnames, but documentation shoul
 
 - Prefer existing Angular standalone component patterns and signal-based state.
 - Keep script/domain logic in shared libs when it is used by more than one app boundary.
-- Keep browser persistence details in web services/core storage code, not in UI components.
+- Keep browser persistence next to the repository in `apps/web/src/app/progress`.
 - Keep API request/response shapes aligned with `libs/progress/contracts`.
 - Use shared TypeScript types for API payloads and small checks where untrusted data enters.
 - Preserve offline-first behavior: guests must keep local progress; signed-in users sync without making local practice dependent on the network.

@@ -1,20 +1,23 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { PLATFORM_ID } from '@angular/core';
-import { HY_SCRIPT } from '../core/scripts/hy.script';
+import { HY_SCRIPT } from '../learning/scripts/hy.script';
 import { ProgressService } from './progress.service';
-import { progressStorageKey } from '../core/progress-storage';
-import { ScriptContextService } from './script-context.service';
+import { loadProgress, progressStorageKey } from './progress-storage';
+import { ScriptContextService } from '../pages/script-shell/script-context.service';
 import { ProgressSyncService } from './progress-sync.service';
 
 describe('ProgressService', () => {
+  const schedulePush = vi.fn();
+
   afterEach(() => {
     localStorage.clear();
     TestBed.resetTestingModule();
   });
 
   beforeEach(() => {
+    schedulePush.mockClear();
     const ctx = {
       scriptId: signal<string | undefined>('hy'),
       definition: signal(HY_SCRIPT),
@@ -27,7 +30,7 @@ describe('ProgressService', () => {
           provide: ProgressSyncService,
           useValue: {
             connectScript: () => () => undefined,
-            schedulePush: () => undefined,
+            schedulePush,
           },
         },
         ProgressService,
@@ -53,5 +56,23 @@ describe('ProgressService', () => {
     const raw = localStorage.getItem(progressStorageKey('hy'));
     expect(raw).toBeTruthy();
     expect(JSON.parse(raw!).letters['ե'].wrongAnswers).toBeGreaterThanOrEqual(1);
+  });
+
+  it('queues one sync for a completed lesson and preserves its progress during practice', () => {
+    const progress = TestBed.inject(ProgressService);
+    progress.recordLessonCompletion('hy-u1-l1', 40, 4);
+
+    expect(schedulePush).toHaveBeenCalledExactlyOnceWith('hy');
+    progress.recordLetterOutcome('ե', { correct: true, nextStreak: 1, nextHintLevel: 2 });
+
+    expect(progress.completedLessons()).toEqual(['hy-u1-l1']);
+    expect(progress.xp()).toBe(40);
+    expect(loadProgress(progressStorageKey('hy'))).toMatchObject({
+      completedLessons: ['hy-u1-l1'],
+      xp: 40,
+      hearts: 4,
+      streakCount: 1,
+      letters: { ե: { consecutiveCorrect: 1 } },
+    });
   });
 });

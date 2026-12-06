@@ -5,9 +5,9 @@ import {
   type CurriculumLesson,
   type CurriculumUnit,
 } from '@letterwise/scripts/domain';
-import { ProgressApiClient } from '../../services/progress-api.client';
-import { ProgressService } from '../../services/progress.service';
-import { ScriptContextService } from '../../services/script-context.service';
+import { CurriculumApiClient } from '../../learning/curriculum-api.client';
+import { ProgressService } from '../../progress/progress.service';
+import { ScriptContextService } from '../script-shell/script-context.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,7 +22,7 @@ export class CurriculumPath {
   private readonly router = inject(Router);
   protected readonly ctx = inject(ScriptContextService);
   protected readonly progress = inject(ProgressService);
-  private readonly api = inject(ProgressApiClient);
+  private readonly api = inject(CurriculumApiClient);
 
   private readonly curriculum = resource({
     params: () => this.ctx.scriptId(),

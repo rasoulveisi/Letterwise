@@ -10,10 +10,10 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { buildLearnSteps, learnSequenceRng } from '../../core/learn-sequence';
 import { LetterPick } from '../../exercises/letter-pick/letter-pick';
-import { PageNavBackController } from '../../services/page-nav-back.controller';
-import { ScriptContextService } from '../../services/script-context.service';
+import { PageNavBackController } from '../script-shell/page-nav-back.controller';
+import { ScriptContextService } from '../script-shell/script-context.service';
+import { buildLearnSteps } from './learn-sequence';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,9 +36,8 @@ export class Learn {
   });
 
   protected readonly steps = computed(() => {
-    const def = this.ctx.definition();
-    const id = this.ctx.scriptId();
-    return def && id ? buildLearnSteps(def, learnSequenceRng(id)) : [];
+    const script = this.ctx.definition();
+    return script ? buildLearnSteps(script) : [];
   });
 
   protected readonly alphabet = computed(() => this.ctx.definition()?.alphabet ?? []);
